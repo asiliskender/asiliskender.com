@@ -116,6 +116,25 @@
 
   // ---------- windows ----------
 
+  // A Notepad is as tall as its note, up to the bottom of the screen, so a
+  // short note opens without a blank page under it.
+  function fitHeight(win) {
+    if (phone.matches || win.classList.contains('is-maximized')) return;
+    const scroll = win.querySelector('.window-scroll');
+    const article = scroll && scroll.querySelector('article.doc');
+    if (!article) return;
+    const chrome = win.offsetHeight - scroll.clientHeight;
+    const max = vh() - win.offsetTop - EDGE;
+    win.style.height = `${Math.round(clamp(chrome + article.offsetHeight, 120, Math.max(120, max)))}px`;
+  }
+
+  // Pictures change a note's height once they load.
+  function fitWhenLoaded(win) {
+    for (const img of win.querySelectorAll('.window-scroll img')) {
+      if (!img.complete) img.addEventListener('load', () => fitHeight(win), { once: true });
+    }
+  }
+
   function adopt(win, article) {
     const id = article.dataset.id;
     const title = article.dataset.title;
@@ -166,6 +185,8 @@
     const rect = nextRect(opts.from);
     layer.appendChild(win);
     place(win, rect);
+    fitHeight(win);
+    fitWhenLoaded(win);
     wins.set(id, win);
     focus(win);
     markOpenLinks();
@@ -708,6 +729,8 @@
     win.dataset.id = article.dataset.id;
     win.dataset.title = article.dataset.title;
     place(win, rect);
+    fitHeight(win);
+    fitWhenLoaded(win);
     wins.set(win.dataset.id, win);
     cache.set(win.dataset.id, Promise.resolve(article.cloneNode(true)));
     win.classList.remove('is-initial');
