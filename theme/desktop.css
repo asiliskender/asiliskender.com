@@ -849,9 +849,9 @@ button {
 }
 
 .graph-window.is-initial {
-  left: 112px;
+  right: 16px;
   top: 16px;
-  width: 400px;
+  width: 360px;
   height: 380px;
 }
 

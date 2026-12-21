@@ -439,7 +439,8 @@ function pixelPng(rows, scale, background) {
 }
 
 const ICONS = {
-  computer: pixelSvg(COMPUTER_PIXELS),
+  // The My Computer icon from the old sesrengi blog theme (32x32 picture).
+  computer: `<svg viewBox="0 0 32 32" aria-hidden="true"><image href="/assets/my-computer.png?v=${ASSET_VERSION}" width="32" height="32" style="image-rendering:pixelated"/></svg>`,
   notepad: pixelSvg([
     '................',
     '...k.k.k.k.k....',

@@ -64,7 +64,7 @@
     if (r.h) win.style.height = `${Math.round(r.h)}px`;
   }
 
-  const GRAPH_W = 400;
+  const GRAPH_W = 360;
   const ICONS_W = 104;
 
   const GRAPH_H = 380;
@@ -75,22 +75,37 @@
     return clamp(vw() - ICONS_W - GRAPH_W - 3 * EDGE, 420, 600);
   }
 
-  // Notepads stand against the right edge of the page; each new one cascades
-  // a step down and to the left of the window it was opened from.
+  // Room left for Notepads: everything right of the icons, up to the graph
+  // in the top right corner when it is there.
+  function noteArea() {
+    const left = ICONS_W + EDGE;
+    const graphOn = graphWin && !graphWin.dataset.free && !graphWin.matches('.is-minimized, .is-closed')
+      && vw() >= ICONS_W + GRAPH_W + 420 + 3 * EDGE;
+    const right = graphOn ? vw() - EDGE - GRAPH_W - 24 : vw() - EDGE;
+    return { left, right };
+  }
+
+  // The first Notepad stands in the middle of the page (moved left only as
+  // far as it takes to clear the graph); each new one cascades a step down
+  // and to the right of the window it was opened from, like Win98.
   function nextRect(from) {
     const n = wins.size;
     if (phone.matches) return { x: 4, y: 76, w: vw() - 8, h: vh() - 80 };
+    const { left, right } = noteArea();
     const usable = from && from.isConnected && !from.classList.contains('is-maximized') && !from.classList.contains('is-minimized');
-    const w = usable ? from.offsetWidth : noteWidth();
-    const home = { x: vw() - w - EDGE, y: EDGE, w, h: vh() - 2 * EDGE };
+    const w = usable ? from.offsetWidth : Math.max(320, Math.min(noteWidth(), right - left - 4 * STEP));
+    // Room for a few cascade steps to the right before the graph.
+    const home = { x: Math.max(left, Math.min(Math.round((vw() - w) / 2), right - w - 4 * STEP)), y: EDGE, w, h: vh() - 2 * EDGE };
     let r;
     if (usable) {
       const b = rectOf(from);
-      r = { x: b.x - STEP, y: b.y + STEP, w: b.w, h: b.h };
-      if (r.x < EDGE || r.y + 200 > vh()) r = home;
+      // Back to the start once the cascade reaches the graph or the bottom.
+      r = { x: b.x + STEP, y: b.y + STEP, w: b.w, h: b.h };
+      if (r.x + r.w > right || r.y + 200 > vh()) r = home;
     } else {
       const k = n % 6;
-      r = { ...home, x: home.x - k * STEP, y: home.y + k * STEP };
+      r = { ...home, x: home.x + k * STEP, y: home.y + k * STEP };
+      if (r.x + r.w > right) r.x = home.x;
     }
     r.x = Math.max(EDGE, r.x);
     r.w = Math.min(r.w, vw() - r.x - 8);
@@ -98,13 +113,16 @@
     return r;
   }
 
-  // The graph starts at the top, right next to the desktop icons.
+  // The graph stands in the top right corner.
   function graphRect() {
-    return { x: ICONS_W + 8, y: EDGE, w: GRAPH_W, h: GRAPH_H };
+    const w = graphWin && graphWin.style.width ? graphWin.offsetWidth : GRAPH_W;
+    const h = graphWin && graphWin.style.height ? graphWin.offsetHeight : GRAPH_H;
+    return { x: Math.max(EDGE, vw() - EDGE - w), y: EDGE, w, h };
   }
 
   // Keep every title bar reachable after the browser window changes size.
   function keepOnScreen() {
+    if (graphWin && !graphWin.dataset.free && !graphWin.matches('.is-maximized, .is-closed')) place(graphWin, graphRect());
     for (const win of layer.querySelectorAll('.window')) {
       if (win.classList.contains('is-maximized')) continue;
       const r = rectOf(win);
@@ -347,6 +365,7 @@
     if (!graphWin) return;
     if (graphWin.classList.contains('is-closed')) {
       graphWin.classList.remove('is-closed', 'is-minimized', 'is-maximized');
+      delete graphWin.dataset.free;
       place(graphWin, graphRect());
     }
     graphWin.classList.remove('is-minimized');
@@ -489,6 +508,7 @@
         });
       };
       const up = () => {
+        if (win === graphWin && win.classList.contains('is-dragging')) win.dataset.free = '1';
         win.classList.remove('is-dragging');
         bar.removeEventListener('pointermove', move);
         bar.removeEventListener('pointerup', up);
